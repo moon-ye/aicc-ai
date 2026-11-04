@@ -6,6 +6,7 @@ import com.callcenter.core.config.CoreProperties;
 import com.callcenter.core.config.FreeSwitchConfig;
 import com.callcenter.core.event.CallCreatedEvent;
 import com.callcenter.core.event.CallEndedEvent;
+import com.callcenter.core.service.FreeSwitchCallbackService;
 import com.callcenter.core.service.FreeSwitchConnectionStatus;
 import com.callcenter.core.service.ManagedCallFilterService;
 import link.thingscloud.freeswitch.esl.InboundClient;
@@ -38,6 +39,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> inboundClient,
                 millis -> {
                 }
@@ -60,6 +62,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(false),
+                new RecordingFreeSwitchCallbackService(),
                 option -> inboundClient,
                 millis -> {
                 }
@@ -90,6 +93,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(attempts.incrementAndGet() < 3),
                 millis -> {
                 }
@@ -112,6 +116,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(true),
                 millis -> {
                 }
@@ -132,6 +137,7 @@ class FreeSwitchServiceImplTest {
                 config,
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -153,6 +159,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -191,6 +198,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -220,6 +228,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -242,6 +251,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -265,6 +275,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(false),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -283,6 +294,7 @@ class FreeSwitchServiceImplTest {
                 validConfig(),
                 eventPublisher,
                 managedCallFilterService(true),
+                new RecordingFreeSwitchCallbackService(),
                 option -> new FakeInboundClient(false),
                 millis -> {
                 }
@@ -298,6 +310,33 @@ class FreeSwitchServiceImplTest {
 
         assertThat(eventPublisher.events).hasSize(2);
         assertThat(eventPublisher.events.get(1)).isInstanceOf(CallEndedEvent.class);
+    }
+
+    @Test
+    void handle_hangup_event_persists_recording_metadata_when_present() {
+        RecordingEventPublisher eventPublisher = new RecordingEventPublisher();
+        RecordingFreeSwitchCallbackService callbackService = new RecordingFreeSwitchCallbackService();
+        FreeSwitchServiceImpl service = new FreeSwitchServiceImpl(
+                mockEnabledCoreProperties(),
+                validConfig(),
+                eventPublisher,
+                managedCallFilterService(true),
+                callbackService,
+                option -> new FakeInboundClient(false),
+                millis -> {
+                }
+        );
+        Map<String, String> headers = inboundHeaders("CHANNEL_HANGUP_COMPLETE");
+        headers.put("Record-File-Path", "/tmp/call-uuid-1.wav");
+        headers.put("variable_record_ms", "5400");
+
+        service.handleInboundEvent(headers);
+
+        assertThat(callbackService.savedRecordings).hasSize(1);
+        assertThat(callbackService.savedRecordings.get(0).callId).isEqualTo("call-uuid-1");
+        assertThat(callbackService.savedRecordings.get(0).recordingPath).isEqualTo("/tmp/call-uuid-1.wav");
+        assertThat(callbackService.savedRecordings.get(0).format).isEqualTo("wav");
+        assertThat(callbackService.savedRecordings.get(0).durationSec).isEqualTo(6);
     }
 
     private static CoreProperties mockEnabledCoreProperties() {
@@ -347,6 +386,48 @@ class FreeSwitchServiceImplTest {
         public void publish(Object event) {
             events.add(event);
         }
+    }
+
+    private static final class RecordingFreeSwitchCallbackService implements FreeSwitchCallbackService {
+
+        private final List<RecordingPayload> savedRecordings = new ArrayList<>();
+
+        @Override
+        public com.callcenter.core.entity.CallRecording saveRecording(
+                String callId,
+                String recordingPath,
+                String resourceId,
+                String format,
+                Integer durationSec,
+                String status
+        ) {
+            savedRecordings.add(new RecordingPayload(callId, recordingPath, format, durationSec, status));
+            return null;
+        }
+
+        @Override
+        public com.callcenter.core.entity.TransferResult saveTransferResult(
+                String callId,
+                Integer attemptNo,
+                Long targetAgentId,
+                String targetExtensionNo,
+                String transferStatus,
+                String failureReason,
+                String fallbackAction,
+                LocalDateTime requestedAt,
+                LocalDateTime completedAt
+        ) {
+            return null;
+        }
+    }
+
+    private record RecordingPayload(
+            String callId,
+            String recordingPath,
+            String format,
+            Integer durationSec,
+            String status
+    ) {
     }
 
     private static class FakeInboundClient implements InboundClient {

@@ -184,6 +184,12 @@ a {
   gap: 16px;
 }
 
+.inline-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .table-card {
   overflow: hidden;
 }
@@ -198,6 +204,7 @@ a {
   margin: 8px 0 0;
   color: var(--muted);
   line-height: 1.6;
+  word-break: break-word;
 }
 
 code {

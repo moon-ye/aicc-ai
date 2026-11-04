@@ -2,7 +2,7 @@
 
 > **版本**: v0.1-draft  
 > **维护人**: [填写]  
-> **最后更新**: 2026-03-11  
+> **最后更新**: 2026-04-20  
 > **状态**: 草稿 → 评审 → 基线  
 
 ---
@@ -21,13 +21,13 @@
 
 以下规则用于约束 AI 生成代码、修改代码与输出方案，优先级高于普通实现建议：
 
-1. **不得超范围实现**：第一期仅允许交付呼入/呼出、通话日志、最小化 Web、基础查询 API；不得擅自引入 IVR、录音、坐席分配、质检、报表、认证、多租户。
+1. **不得超范围实现**：**阶段一**仅允许交付呼入/呼出、通话日志、最小化 Web、基础查询 API；不得擅自引入 IVR、录音、坐席分配、质检、报表、认证、多租户。超出当前阶段范围须先更新 `SYSTEM_SPEC.md` 第 9 章与对应 `PHASE*_GOALS.md`。
 2. **不得擅自换栈**：必须保持 Java 17、Spring Boot 3.2.x、MyBatis-Plus 3.5.5、MySQL 8.0、FreeSWITCH 1.10.7、Vue；未经明确批准不得替换框架、ORM、数据库或前端技术。
 3. **不得破坏既定分层**：必须遵守 Controller → Service → Mapper 的单向依赖；Controller 不得直接访问 Mapper；事件发布必须通过 `EventPublisher` 抽象，不得在业务代码中直接耦合具体消息中间件。
 4. **优先保证可启动和链路闭环**：当外部依赖未就绪时，优先保证项目可启动、接口可访问、错误可观测；不得通过伪造“成功结果”冒充已完成真实 FS/MySQL 集成。
 5. **允许降级，但必须显式说明**：如 FreeSWITCH、MySQL、前端联调条件不足，可做启动级兼容、Mock 占位或配置降级；但必须在任务执行记录中写明“哪些是真实打通，哪些是降级方案，恢复真实链路还缺什么”。
 6. **每次改动都要可验证**：AI 交付必须绑定到明确的验证动作，例如启动成功、接口返回、数据库写入、日志出现、页面可访问；不得只给代码不说明如何验证。
-7. **文档与实现保持同步**：如实现过程中调整了字段、接口、目录、约束或任务顺序，必须同步回写 `SYSTEM_SPEC.md`、`GOALS.md` 或 `PHASE1_TASKS.md` 中对应条目，不允许代码与文档长期漂移。
+7. **文档与实现保持同步**：如实现过程中调整了字段、接口、目录、约束或任务顺序，必须同步回写 `SYSTEM_SPEC.md`、当前阶段对应的 `GOALS.md` / `PHASE2_GOALS.md` / `PHASE3_GOALS.md` 及 `PHASE*_TASKS.md` 中条目，不允许代码与文档长期漂移。
 
 ### 0.2 AI 默认执行策略
 
@@ -89,19 +89,21 @@
 
 #### 系统内（In Scope）
 
-| 能力域 | 描述 | 引入阶段 |
+| 能力域 | 描述 | 引入阶段（路线图口径） |
 |-------|------|---------|
-| 呼叫接入 | SIP/VoIP 呼入呼出，通过 FreeSWITCH ESL | 第一期 |
-| 通话日志 | 通话记录持久化、查询、统计 | 第一期 |
-| 基础 Web | 外呼发起、日志查看 | 第一期 |
-| ASR/TTS | 语音转文本、文本转语音（实时流式） | 第二期 |
-| LLM 对话 | 意图识别、话术生成、工具调用 | 第二期 |
-| 坐席管理 | 坐席状态、技能组、排队分配（ACD） | 第二期 |
-| 人机协同 | 转人工、坐席辅助、实时提词 | 第三期 |
-| IVR 导航 | 按键/语音菜单导航 | 第三期 |
-| 通话录音 | 录音存储、回放、下载 | 第三期 |
-| 质检评分 | 自动质检、人工抽检、评分卡 | 第四期 |
-| 报表看板 | 运营指标、趋势分析、实时大屏 | 第四期 |
+| 呼叫接入 | SIP/VoIP 呼入呼出，通过 FreeSWITCH ESL | 阶段一 |
+| 通话日志 | 通话记录持久化、查询、统计 | 阶段一 |
+| 基础 Web | 外呼发起、日志查看 | 阶段一 |
+| ASR/TTS | 语音转文本、文本转语音；先抽象与 mock，再可选真实 provider | 阶段二起抽象，阶段三起真实链路 |
+| LLM 对话 | 意图识别、话术生成、工具调用 | 阶段二 mock，阶段三可选真实 |
+| 坐席管理 | 坐席与分机绑定、状态；技能组与 ACD 为远期 | 阶段二最小模型；技能组/ACD 远期 |
+| 人机协同 | 转人工、接管结果追踪；坐席辅助与实时提词为远期 | 阶段二最小转接；阶段三可运营闭环；辅助能力远期 |
+| IVR 导航 | 按键/语音菜单；完整编排器为远期 | 阶段三最小场景/分流入口 |
+| 通话录音 | 录音元数据与查询；完整媒体平台为远期 | 阶段三最小闭环 |
+| 质检评分 | 自动质检、人工抽检、评分卡 | 远期 |
+| 报表看板 | 运营指标、趋势分析、实时大屏 | 远期 |
+
+上表与 **第 9 章《分期路线图》** 一致。实施层面的验收与任务顺序以 `docs/GOALS.md`、`docs/PHASE2_GOALS.md`、`docs/PHASE3_GOALS.md` 及对应 `PHASE*_TASKS.md` 为准。
 
 #### 系统外（Out of Scope）
 
@@ -740,18 +742,26 @@ AI处理中 → transfer_pending → transferred
 
 ## 9. 分期路线图
 
-### 第一期：基础呼叫（当前）
+本章定义仓库内 **三阶段实施路线**（与 `docs/GOALS.md`、`docs/PHASE2_GOALS.md`、`docs/PHASE3_GOALS.md` 及 `PHASE*_TASKS.md` 对齐）。历史上 Spec 曾按「四期」书写较激进的第二期（含 Redis、ACD、完整 AI 外呼）；**当前以三阶段文档为准**，四期能力拆入「阶段三子集 + 远期」。
 
-**目标**：可运行的 MVP，验证 FS + SpringBoot 集成链路
+### 9.0 与旧版「四期」叙述的对照（存档）
 
-- [x] 项目骨架搭建（Maven 多模块 + SSM 三层架构）
-- [ ] 外呼 API → FS ESL originate
-- [ ] 呼入事件监听 → 事件发布（EventPublisher 抽象）
-- [ ] 通话日志持久化 + 查询 API
-- [ ] 最小化 Vue UI（外呼 + 日志）
-- [ ] 统一响应格式 + 全局异常处理
+| 旧版四期主题 | 当前归属 |
+|-------------|---------|
+| 第一期基础呼叫 | **阶段一**（`GOALS.md`） |
+| 第二期：完整 ASR/TTS/LLM、AI 外呼场景、ACD、Redis | **收窄为阶段二**：接口 + mock/stub、最小坐席与转人工；Redis/ACD/完整场景 **未纳入阶段二验收** |
+| 第三期：转人工、录音、IVR、坐席辅助 | **阶段三**承接转人工增强、录音元数据、摘要、最小 IVR/场景分流；**坐席辅助**仍为远期 |
+| 第四期：质检、报表、高可用、安全 | **远期**（不在当前三阶段验收内） |
 
-**前端页面规范（Vue）**：
+### 阶段一：基础呼叫 MVP
+
+**目标**：可启动、可验证的 MVP，打通 FS + Spring Boot + 话单落库与查询。  
+**权威文档**：`docs/GOALS.md`、`docs/PHASE1_TASKS.md`
+
+- 项目骨架、外呼 API、事件监听、通话日志落库与查询、最小 Vue、统一响应与异常处理
+- **验收**：外呼可触发、事件可进系统、日志可落库可查询、UI 可操作；真实 FS 依赖环境时在任务记录中区分「真实打通 / mock 降级」
+
+**前端页面规范（Vue）**（阶段一最小集）：
 
 | 页面 | 功能 | 关键交互 |
 |------|------|---------|
@@ -762,44 +772,28 @@ AI处理中 → transfer_pending → transferred
 - 与接口返回直接相关的格式化优先放在后端 DTO 层统一处理，例如 `LocalDateTime -> yyyy-MM-dd HH:mm:ss`；
 - 前端默认只负责中文文案映射、状态标签、颜色和交互，不重复做同类时间字符串格式化，避免多端口径不一致。
 
-**验收**：外呼可触发、呼入可记录、日志可查询、UI 可操作
+### 阶段二：受管呼叫 + 坐席 + AI 骨架 + 最小人机协同
 
-### 第二期：AI 引擎 + 坐席管理
+**目标**：在阶段一之上建立「受管边界」、最小坐席模型、ASR/TTS/LLM **抽象与 mock 链路**、可验证的最小转人工。  
+**权威文档**：`docs/PHASE2_GOALS.md`、`docs/PHASE2_TASKS.md`
 
-**目标**：接入 ASR/TTS/LLM，实现一个完整的 AI 对话外呼场景
+- 受管呼叫过滤与归属、内存级 CallSession、AI 流程骨架（如文本驱动 mock）、最小转人工路由、第二阶段控制台页面与测试收口
+- **非目标**（阶段二明确不做）：完整 IVR 平台、录音质检、复杂 ACD、Redis、多租户与完整 RBAC 等，见 `PHASE2_GOALS.md`
+- **验收**：受管数据可查询、坐席可维护绑定、至少一条 mock 人机协同链路可演示（真实 FS/真实 AI 为加分项，不阻塞阶段二收口）
 
-- [ ] ASR/TTS 引擎集成（Service 接口 + 实现）
-- [ ] LLM 对话引擎（Prompt 管理 + Function Calling）
-- [ ] AI 外呼场景（选一个：催收提醒 / 售后回访 / 预约确认）
-- [ ] 坐席签入/签出/状态管理
-- [ ] 基础 ACD（自动呼叫分配）
-- [ ] Redis 引入（坐席状态 + 限流）
+### 阶段三：真实链路 + 可运营人机协同 + 录音摘要 + 最小分流
 
-**验收**：AI 外呼可完成 80% 标准对话，异常场景安全降级
+**目标**：在阶段二之上补齐 **至少一条真实 FS 相关联调**、provider 可切换与验证、转人工结果可持久化与查询、录音元数据与通话摘要闭环、最小场景/IVR 分流入口与前端验收。  
+**权威文档**：`docs/PHASE3_GOALS.md`、`docs/PHASE3_TASKS.md`
 
-### 第三期：人机协同 + 录音 + IVR
+- **验收**：见 `PHASE3_GOALS.md` 总体验收；任务执行状态与联调说明以 `PHASE3_TASKS.md` 为准并保持同步
 
-**目标**：完善呼叫中心核心能力
+### 远期（当前 Spec 中的「第四期」能力）
 
-- [ ] 转人工流程（AI → 坐席无缝切换）
-- [ ] 坐席辅助（实时提词、知识推荐）
-- [ ] IVR 导航（按键 + 语音菜单）
-- [ ] 通话录音（存储 + 回放）
-- [ ] 通话摘要自动生成
+**目标**：生产级运营支撑（质检、报表、高可用、全链路安全、深度性能等）。
 
-**验收**：完整呼叫链路可运营
-
-### 第四期：质检 + 报表 + 高可用
-
-**目标**：生产级运营支撑
-
-- [ ] 自动质检（规则 + AI 评分）
-- [ ] 运营报表 + 实时看板
-- [ ] 集群部署 + 高可用
-- [ ] 全链路安全（RBAC + 审计 + 加密）
-- [ ] 性能优化 + 压测
-
-**验收**：可交付给真实运营团队使用
+- 自动质检、运营报表与实时看板、集群与高可用、RBAC/审计/加密、压测与容量规划
+- **验收**：可交付真实运营团队使用；进入远期前须单独立项并更新本章与 In Scope 表
 
 ---
 
@@ -846,8 +840,9 @@ AI处理中 → transfer_pending → transferred
 ```
 ## 约束引用
 - 系统规格书：docs/SYSTEM_SPEC.md
-- 阶段目标：docs/GOALS.md
-- 当前阶段：第 N 期
+- 路线图：docs/SYSTEM_SPEC.md 第 9 章
+- 阶段目标：阶段一 docs/GOALS.md；阶段二 docs/PHASE2_GOALS.md；阶段三 docs/PHASE3_GOALS.md
+- 当前阶段：阶段一 / 阶段二 / 阶段三（与 PHASE1/2/3_TASKS 对齐）
 - 范围限制：仅限 [模块名]
 ```
 
@@ -937,8 +932,12 @@ AI处理中 → transfer_pending → transferred
 ```
 docs/
 ├── SYSTEM_SPEC.md          # 系统全景规格书（唯一权威源）
-├── GOALS.md                # 阶段目标定义（v2.0，SSM 三层架构）
-├── PHASE1_TASKS.md         # 第一阶段任务拆分（含验收清单 + 执行记录）
+├── GOALS.md                # 阶段一目标与验收（MVP）
+├── PHASE2_GOALS.md         # 阶段二目标与验收
+├── PHASE3_GOALS.md         # 阶段三目标与验收
+├── PHASE1_TASKS.md         # 阶段一任务拆分（含验收清单 + 执行记录）
+├── PHASE2_TASKS.md         # 阶段二任务拆分
+├── PHASE3_TASKS.md         # 阶段三任务拆分
 ├── ARCHITECTURE.md         # 详细架构图（待补充）
 ├── EVAL_SPEC.md            # 评估指标与测试集（待补充）
 ├── adr/                    # 架构决策记录
@@ -950,3 +949,84 @@ docs/
 └── prompt/                 # AI 生成/优化 Prompt（待按新架构重写）
 ```
 
+---
+## Spec Addendum: Real FreeSWITCH Callback Intake (2026-04-08)
+
+### HTTP callback endpoints
+
+| Method | Path | Purpose |
+|------|------|------|
+| POST | /api/call/freeswitch/recording-callback | persist recording metadata from FS/CTI callback |
+| POST | /api/call/freeswitch/transfer-callback | persist transfer result from FS/CTI callback |
+
+### Recording event/header mapping
+
+| Source field | Target field | Notes |
+|------|------|------|
+| variable_recording_path | call_recording.recording_path | preferred FS variable |
+| Record-File-Path | call_recording.recording_path | accepted fallback header |
+| variable_record_stereo_file | call_recording.recording_path | accepted fallback header |
+| variable_recording_resource_id | call_recording.resource_id | external resource id |
+| variable_recording_format | call_recording.format | fallback to file suffix |
+| variable_record_seconds | call_recording.duration_sec | already in seconds |
+| variable_record_ms | call_recording.duration_sec | convert ms to seconds before persistence |
+| variable_recording_status | call_recording.status | fallback to `success` |
+
+### Transfer callback state mapping
+
+| transfer_status | session status |
+|------|------|
+| pending | transfer_pending |
+| success | transferred |
+| failed | transfer_failed |
+| timeout | transfer_failed |
+| cancelled | transfer_failed |
+
+### Degrade rule
+
+- If real FreeSWITCH is unreachable and mock mode is enabled, application startup must still succeed.
+- Real callback intake is optional for local development verification, but once callback payloads arrive they must be traceable by `callId`.
+
+## Spec Addendum: T22-T26 Integration Surface (2026-04-08)
+
+### New API surface
+
+| Method | Path | Purpose |
+|------|------|------|
+| GET | /api/call/ai/provider-status | return active ASR/TTS/LLM provider names and mock flags |
+| POST | /api/call/ai/outbound | create AI outbound call with optional scenario binding |
+| GET | /api/call/transfer-result | query persisted transfer attempts by `callId` |
+| GET | /api/call/recording | query recording metadata by `callId` |
+| GET | /api/call/summary | query persisted summary by `callId` |
+| POST | /api/call/summary/generate | generate and persist summary from transcript text |
+| GET | /api/call/scenario | list enabled call scenarios |
+| POST | /api/call/scenario | create call scenario |
+
+### Provider configuration
+
+`application-core.yml` supports:
+
+- `call.core.asr-provider`
+- `call.core.tts-provider`
+- `call.core.llm-provider`
+
+Local default values are `mock`, so the phase-3 surface can be verified without external AI dependencies.
+
+### Data persistence expectations
+
+- `transfer_result` stores transfer attempts from both routing flow and callback intake.
+- `call_recording` stores final recording metadata keyed by `callId`.
+- `call_summary` stores generated summary text, summary status, result code, tags, and source type.
+- `call_scenario` stores AI outbound scenario code, display name, welcome text, and transfer toggle.
+
+### Frontend verification surface
+
+Frontend routes expose:
+
+- `/` outbound and AI outbound
+- `/logs` raw and managed log query
+- `/agents` agent and extension maintenance
+- `/transfer` transfer request plus transfer result query
+- `/assets` recording and summary query plus summary generation
+- `/scenarios` scenario creation and listing
+- `/providers` active provider inspection

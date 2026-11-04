@@ -1,74 +1,87 @@
 <template>
   <section class="page">
     <div class="hero">
-      <p class="eyebrow">Managed Logs</p>
-      <h1>受管通话日志</h1>
-      <p>这里只查询已经通过受管过滤的通话记录，便于区分业务通话和 FreeSWITCH 内部腿或扫描流量。</p>
+      <p class="eyebrow">T22</p>
+      <h1>Call Logs</h1>
+      <p>
+        Query both raw and managed call logs to check the current call window,
+        timing, direction, and hangup outcome.
+      </p>
     </div>
 
     <div class="panel">
       <div class="panel-inner">
-        <h2 class="panel-title">查询条件</h2>
-        <p class="panel-subtitle">请求后端 <code>/api/call/managed-log</code>，按号码和时间范围过滤。</p>
+        <h2 class="panel-title">Log Query</h2>
+        <p class="panel-subtitle">GET <code>/api/call/log</code> and <code>/api/call/managed-log</code></p>
 
-        <div class="filter-bar">
-          <el-form label-position="top" :model="filters">
-            <el-row :gutter="16">
-              <el-col :xs="24" :md="8">
-                <el-form-item label="号码">
-                  <el-input v-model="filters.phone" placeholder="例如 1002" />
-                </el-form-item>
-              </el-col>
-              <el-col :xs="24" :md="8">
-                <el-form-item label="开始时间">
-                  <el-date-picker
-                    v-model="filters.startTime"
-                    type="datetime"
-                    value-format="YYYY-MM-DD HH:mm:ss"
-                    placeholder="选择开始时间"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :xs="24" :md="8">
-                <el-form-item label="结束时间">
-                  <el-date-picker
-                    v-model="filters.endTime"
-                    type="datetime"
-                    value-format="YYYY-MM-DD HH:mm:ss"
-                    placeholder="选择结束时间"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
+        <el-form label-position="top" :model="filters" @submit.prevent>
+          <el-row :gutter="16">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Phone">
+                <el-input v-model="filters.phone" placeholder="1002 or 13800000000" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Start Time">
+                <el-date-picker
+                  v-model="filters.startTime"
+                  type="datetime"
+                  value-format="YYYY-MM-DD HH:mm:ss"
+                  placeholder="2026-04-08 10:00:00"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="End Time">
+                <el-date-picker
+                  v-model="filters.endTime"
+                  type="datetime"
+                  value-format="YYYY-MM-DD HH:mm:ss"
+                  placeholder="2026-04-08 11:00:00"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-            <el-button type="primary" :loading="loading" @click="searchLogs">查询日志</el-button>
-          </el-form>
-        </div>
+          <div class="inline-actions">
+            <el-button type="primary" :loading="rawLoading" @click="loadRawLogs">Query Raw Logs</el-button>
+            <el-button :loading="managedLoading" @click="loadManagedLogs">Query Managed Logs</el-button>
+          </div>
+        </el-form>
       </div>
     </div>
 
-    <div class="panel table-card">
-      <div class="panel-inner">
-        <h2 class="panel-title">结果列表</h2>
-        <el-table :data="rows" stripe>
-          <el-table-column label="呼叫类型" min-width="120">
-            <template #default="{ row }">
-              <el-tag :type="row.direction === 'inbound' ? 'success' : 'warning'" effect="plain">
-                {{ formatDirection(row.direction) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="caller" label="主叫" min-width="120" />
-          <el-table-column prop="callee" label="被叫" min-width="120" />
-          <el-table-column prop="startTime" label="开始时间" min-width="180" />
-          <el-table-column prop="endTime" label="结束时间" min-width="180" />
-          <el-table-column prop="durationSec" label="通话时长(秒)" min-width="120" />
-          <el-table-column label="挂断原因" min-width="150">
-            <template #default="{ row }">
-              {{ formatHangupCause(row.hangupCause) }}
-            </template>
-          </el-table-column>
-        </el-table>
+    <div class="dashboard-grid">
+      <div class="panel table-card">
+        <div class="panel-inner">
+          <h2 class="panel-title">Raw Logs</h2>
+          <el-table :data="rawLogs" stripe>
+            <el-table-column prop="callId" label="Call ID" min-width="180" />
+            <el-table-column prop="direction" label="Direction" min-width="100" />
+            <el-table-column prop="caller" label="Caller" min-width="120" />
+            <el-table-column prop="callee" label="Callee" min-width="120" />
+            <el-table-column prop="startTime" label="Start" min-width="180" />
+            <el-table-column prop="endTime" label="End" min-width="180" />
+            <el-table-column prop="durationSec" label="Duration" min-width="100" />
+            <el-table-column prop="hangupCause" label="Hangup" min-width="140" />
+          </el-table>
+        </div>
+      </div>
+
+      <div class="panel table-card">
+        <div class="panel-inner">
+          <h2 class="panel-title">Managed Logs</h2>
+          <el-table :data="managedLogs" stripe>
+            <el-table-column prop="callId" label="Call ID" min-width="180" />
+            <el-table-column prop="direction" label="Direction" min-width="100" />
+            <el-table-column prop="caller" label="Caller" min-width="120" />
+            <el-table-column prop="callee" label="Callee" min-width="120" />
+            <el-table-column prop="startTime" label="Start" min-width="180" />
+            <el-table-column prop="endTime" label="End" min-width="180" />
+            <el-table-column prop="durationSec" label="Duration" min-width="100" />
+            <el-table-column prop="hangupCause" label="Hangup" min-width="140" />
+          </el-table>
+        </div>
       </div>
     </div>
   </section>
@@ -77,7 +90,7 @@
 <script setup>
 import { reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { queryManagedLogs } from "../api/call.js";
+import { queryCallLogs, queryManagedLogs } from "../api/call.js";
 
 const filters = reactive({
   phone: "",
@@ -85,49 +98,52 @@ const filters = reactive({
   endTime: ""
 });
 
-const rows = ref([]);
-const loading = ref(false);
+const rawLogs = ref([]);
+const managedLogs = ref([]);
+const rawLoading = ref(false);
+const managedLoading = ref(false);
 
-const directionMap = {
-  inbound: "呼入",
-  outbound: "呼出"
-};
-
-const hangupCauseMap = {
-  NORMAL_CLEARING: "正常挂断",
-  NO_ANSWER: "无人接听",
-  ORIGINATOR_CANCEL: "主叫取消",
-  CALL_REJECTED: "呼叫被拒绝",
-  USER_BUSY: "用户忙线"
-};
-
-async function searchLogs() {
+async function loadRawLogs() {
   if (!filters.phone) {
-    ElMessage.warning("请输入号码");
+    ElMessage.warning("Phone is required");
     return;
   }
 
-  loading.value = true;
+  rawLoading.value = true;
   try {
-    const result = await queryManagedLogs(filters);
+    const result = await queryCallLogs(filters);
     if (result.code === 200) {
-      rows.value = result.data ?? [];
-      ElMessage.success(`查询完成，返回 ${rows.value.length} 条记录`);
+      rawLogs.value = result.data ?? [];
+      ElMessage.success(`Loaded ${rawLogs.value.length} raw logs`);
       return;
     }
-    ElMessage.error(result.msg || "查询失败");
+    ElMessage.error(result.msg || "Failed to query raw logs");
   } catch (error) {
-    ElMessage.error(error.response?.data?.msg || error.message || "查询失败");
+    ElMessage.error(error.response?.data?.msg || error.message || "Failed to query raw logs");
   } finally {
-    loading.value = false;
+    rawLoading.value = false;
   }
 }
 
-function formatDirection(direction) {
-  return directionMap[direction] || direction || "-";
-}
+async function loadManagedLogs() {
+  if (!filters.phone) {
+    ElMessage.warning("Phone is required");
+    return;
+  }
 
-function formatHangupCause(cause) {
-  return hangupCauseMap[cause] || cause || "-";
+  managedLoading.value = true;
+  try {
+    const result = await queryManagedLogs(filters);
+    if (result.code === 200) {
+      managedLogs.value = result.data ?? [];
+      ElMessage.success(`Loaded ${managedLogs.value.length} managed logs`);
+      return;
+    }
+    ElMessage.error(result.msg || "Failed to query managed logs");
+  } catch (error) {
+    ElMessage.error(error.response?.data?.msg || error.message || "Failed to query managed logs");
+  } finally {
+    managedLoading.value = false;
+  }
 }
 </script>

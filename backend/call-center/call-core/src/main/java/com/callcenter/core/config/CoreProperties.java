@@ -10,6 +10,9 @@ public class CoreProperties {
 
     private boolean mockFsEnabled = true;
     private boolean mockAiEnabled = true;
+    private String asrProvider = "mock";
+    private String ttsProvider = "mock";
+    private String llmProvider = "mock";
 
     /**
      * 获取是否允许在缺少 FS 配置时以降级模式启动。
@@ -35,5 +38,29 @@ public class CoreProperties {
 
     public void setMockAiEnabled(boolean mockAiEnabled) {
         this.mockAiEnabled = mockAiEnabled;
+    }
+
+    public String getAsrProvider() {
+        return asrProvider;
+    }
+
+    public void setAsrProvider(String asrProvider) {
+        this.asrProvider = asrProvider;
+    }
+
+    public String getTtsProvider() {
+        return ttsProvider;
+    }
+
+    public void setTtsProvider(String ttsProvider) {
+        this.ttsProvider = ttsProvider;
+    }
+
+    public String getLlmProvider() {
+        return llmProvider;
+    }
+
+    public void setLlmProvider(String llmProvider) {
+        this.llmProvider = llmProvider;
     }
 }

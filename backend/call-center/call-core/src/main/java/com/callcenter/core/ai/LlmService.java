@@ -5,4 +5,6 @@ import com.callcenter.core.ai.model.LlmResult;
 public interface LlmService {
 
     LlmResult generateReply(String callId, String transcript);
+
+    LlmResult summarizeCall(String callId, String content);
 }

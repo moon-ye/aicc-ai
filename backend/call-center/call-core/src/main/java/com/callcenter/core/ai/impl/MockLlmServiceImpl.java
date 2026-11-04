@@ -1,22 +1,41 @@
 package com.callcenter.core.ai.impl;
 
-import com.callcenter.core.ai.LlmService;
 import com.callcenter.core.ai.model.LlmResult;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.callcenter.core.ai.provider.LlmProvider;
 import org.springframework.stereotype.Service;
 
 @Service
-@ConditionalOnProperty(prefix = "call.core", name = "mock-ai-enabled", havingValue = "true", matchIfMissing = true)
-public class MockLlmServiceImpl implements LlmService {
+public class MockLlmServiceImpl implements LlmProvider {
 
     @Override
     public LlmResult generateReply(String callId, String transcript) {
-        String normalizedTranscript = transcript == null || transcript.isBlank() ? "未识别到有效语音输入" : transcript;
-        String intentCode = normalizedTranscript.contains("人工") ? "transfer_to_agent" : "collect_info";
+        String normalizedTranscript = transcript == null || transcript.isBlank()
+                ? "mock_transcript_empty"
+                : transcript;
+        String intentCode = normalizedTranscript.toLowerCase().contains("transfer")
+                || normalizedTranscript.contains("转人工")
+                ? "transfer_to_agent"
+                : "collect_info";
         boolean transferToHuman = "transfer_to_agent".equals(intentCode);
         String replyText = transferToHuman
-                ? "好的，正在为您转接人工坐席。"
-                : "收到，系统已记录您的诉求，我们继续下一步。";
+                ? "Mock routing to live agent."
+                : "Mock reply generated for the current call.";
         return new LlmResult(replyText, intentCode, transferToHuman, true);
+    }
+
+    @Override
+    public LlmResult summarizeCall(String callId, String content) {
+        String normalized = content == null || content.isBlank() ? "empty_call" : content;
+        return new LlmResult("mock_summary: " + normalized, "call_summary", false, true);
+    }
+
+    @Override
+    public String providerName() {
+        return "mock";
+    }
+
+    @Override
+    public boolean mockProvider() {
+        return true;
     }
 }

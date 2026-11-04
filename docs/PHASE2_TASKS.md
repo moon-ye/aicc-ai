@@ -7,7 +7,7 @@
 ## AI 执行要求
 
 - 第二阶段默认沿用第一阶段的文档回填要求。
-- 每个任务完成后，必须回填“执行记录”。
+- 每个任务完成后，必须回填“执行记录”。T13–T18 的验证结论已分别回填至各任务节；T19 文末历史追加段落与之一致时可视为存档，不必重复维护。
 - 如实现中调整了阶段边界、接口、数据模型，必须同步更新 `SYSTEM_SPEC.md` 或 `PHASE2_GOALS.md`。
 - 真实链路与 mock/stub 结果必须显式区分。
 - 时间、日期、数字等接口格式优先在后端 DTO 层统一输出。
@@ -189,21 +189,21 @@ backend/call-center/call-core/src/main/java/com/callcenter/core/
 
 ### 验收清单
 
-- [ ] 非受管呼叫不再入主业务表
-- [ ] `voicemail` 等内部腿可被过滤
-- [ ] 受管呼叫可正确归属到坐席或分机
+- [x] 非受管呼叫不再入主业务表
+- [x] `voicemail` 等内部腿可被过滤
+- [x] 受管呼叫可正确归属到坐席或分机
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-24
+- 执行方式：Vibe Coding + 单测
+- 完成情况：已完成
+- 验证结果：新增 `ManagedCallFilterService` / `ManagedCallFilterServiceImpl`，过滤 `voicemail`、未绑定分机与明显异常号码；`FreeSwitchServiceImpl` 在发布事件前执行受管判断并记录过滤原因。验证：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=FreeSwitchServiceImplTest,ManagedCallFilterServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T14
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T14: 通话会话 Session 管理
@@ -233,20 +233,20 @@ backend/call-center/call-core/src/main/java/com/callcenter/core/
 
 ### 验收清单
 
-- [ ] 可根据 `callId` 维护通话当前状态
-- [ ] 会话状态可被 AI 流程和人工接管逻辑复用
+- [x] 可根据 `callId` 维护通话当前状态
+- [x] 会话状态可被 AI 流程和人工接管逻辑复用
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-24
+- 执行方式：Vibe Coding + 单测
+- 完成情况：已完成
+- 验证结果：新增内存级 `CallSession` / `CallSessionService`；`CallEventListener` 将 `CallCreatedEvent`、`CallEndedEvent` 同步写入会话状态流；支持按 `callId` 查询、列出活跃会话、更新状态，覆盖「先创建后挂断」「仅挂断」场景。验证：`mvn -pl :call-core -am "-Dtest=CallSessionServiceImplTest,CallEventListenerTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T15
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T15: ASR/TTS/LLM 抽象层
@@ -278,21 +278,21 @@ backend/call-center/call-core/src/main/java/com/callcenter/core/ai/
 
 ### 验收清单
 
-- [ ] ASR/TTS/LLM 存在统一接口
-- [ ] 存在 mock 实现可跑通链路
-- [ ] 不影响当前阶段一呼叫链路
+- [x] ASR/TTS/LLM 存在统一接口
+- [x] 存在 mock 实现可跑通链路
+- [x] 不影响当前阶段一呼叫链路
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-24
+- 执行方式：Vibe Coding + 单测
+- 完成情况：已完成
+- 验证结果：新增 `AsrService` / `TtsService` / `LlmService` 与 `MockAsrServiceImpl`、`MockTtsServiceImpl`、`MockLlmServiceImpl`；返回携带 `mock` 标识；`call.core.mock-ai-enabled=true` 默认启用 mock。验证：`mvn -pl :call-core -am "-Dtest=MockAiServicesTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T16
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T16: AI 通话流程骨架
@@ -320,21 +320,21 @@ backend/call-center/call-core/src/main/java/com/callcenter/core/ai/
 
 ### 验收清单
 
-- [ ] 至少一条 AI 通话流程可触发
-- [ ] 流程日志可追踪
-- [ ] 可与通话 Session 联动
+- [x] 至少一条 AI 通话流程可触发
+- [x] 流程日志可追踪
+- [x] 可与通话 Session 联动
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-24
+- 执行方式：Vibe Coding + 单测
+- 完成情况：已完成
+- 验证结果：新增 `AiCallFlowService` / `AiCallFlowServiceImpl`，支持 `processText(callId, transcript)` mock 链：Session 校验 → `thinking` → `LlmService` 意图 → 转人工则 `transfer_pending`，否则 `TtsService` 并 `completed`。验证：`mvn -pl :call-core -am "-Dtest=AiCallFlowServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T17
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T17: 人机协同与转人工
@@ -365,21 +365,21 @@ backend/call-center/call-core/src/main/java/com/callcenter/core/
 
 ### 验收清单
 
-- [ ] 至少一种转人工动作可执行
-- [ ] 有坐席时可路由到受管分机
-- [ ] 无坐席时有明确失败反馈
+- [x] 至少一种转人工动作可执行
+- [x] 有坐席时可路由到受管分机
+- [x] 无坐席时有明确失败反馈
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-24
+- 执行方式：Vibe Coding + 单测
+- 完成情况：已完成
+- 验证结果：新增 `AgentRoutingService` / `AgentRoutingServiceImpl`，支持指定坐席或默认可用坐席与已绑定分机；成功则 Session `transferred`，无可用坐席则 `transfer_failed`；`AiCallFlowServiceImpl` 转人工分支已接入。验证：`mvn -pl :call-core -am "-Dtest=AgentRoutingServiceImplTest,AiCallFlowServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T18
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T18: 第二阶段前端页面
@@ -407,21 +407,21 @@ frontend/src/views/
 
 ### 验收清单
 
-- [ ] 可查看坐席和分机绑定
-- [ ] 可查看受管通话列表
-- [ ] 可触发至少一条第二阶段新增业务动作
+- [x] 可查看坐席和分机绑定
+- [x] 可查看受管通话列表
+- [x] 可触发至少一条第二阶段新增业务动作
 
 ### 执行记录
 
-- 执行时间：
-- 执行方式：
-- 完成情况：
-- 验证结果：
-- 降级说明：
-- 阻塞项：
-- 偏差记录：
-- 下一步建议：
-- 需回溯更新 Spec 的点：
+- 执行时间：2026-03-30
+- 执行方式：Vibe Coding + `npm.cmd run build`
+- 完成情况：已完成
+- 验证结果：前端补充「受管通话日志 / 坐席管理 / 人工接管」等控制台，接入 `/api/call/managed-log`、`/api/call/transfer`、`/api/agent` 等；后端补充 `TransferToAgentResponse` 与 `CallController` 相关接口及 `CallControllerTest`。验证：`mvn -pl :call-core -am "-Dtest=CallControllerTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`npm.cmd run build`（存在 Vite chunk 体积告警，不阻塞验收）。
+- 降级说明：无
+- 阻塞项：无
+- 偏差记录：无
+- 下一步建议：进入 T19 或阶段三
+- 需回溯更新 Spec 的点：无
 
 ---
 ## T19: 端到端联调与测试收口
@@ -464,12 +464,3 @@ backend/call-center/call-core/src/test/
 - 偏差记录：前端生产构建仍存在 Vite 大于 500 kB 的 chunk warning，但不影响当前功能验收和联调闭环。
 - 下一步建议：若进入第三阶段，优先补真实 FreeSWITCH 链路联调、AI provider 切换验证，以及前端按路由拆包降低首屏产物体积。
 - 需回溯更新 Spec 的点：本次收口未发现新的接口边界或数据模型偏差，暂不需要额外回写 `SYSTEM_SPEC.md` 或 `PHASE2_GOALS.md`。
-> T13 更新（2026-03-24）：已完成。已新增 `ManagedCallFilterService` 过滤 `voicemail`、未绑定分机和明显异常号码；`FreeSwitchServiceImpl` 已在发布事件前执行受管呼叫判断，并记录过滤原因。验证通过：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=FreeSwitchServiceImplTest,ManagedCallFilterServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`。
-
-> T14 更新（2026-03-24）：已完成。已新增内存级 `CallSession` / `CallSessionService`，并在 `CallEventListener` 中把 `CallCreatedEvent`、`CallEndedEvent` 同步写入 Session 状态流。当前支持按 `callId` 查询会话、列出活跃会话、更新会话状态，并覆盖“先创建后挂断”“只有挂断事件”两类场景。验证通过：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=CallSessionServiceImplTest,CallEventListenerTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
-
-> T15 更新（2026-03-24）：已完成。已新增统一的 `AsrService`、`TtsService`、`LlmService` 接口，以及 `MockAsrServiceImpl`、`MockTtsServiceImpl`、`MockLlmServiceImpl` 三个 mock 实现；返回对象统一携带 `mock` 标识，用于区分模拟链路与真实链路。新增配置项 `call.core.mock-ai-enabled=true`，默认启用 mock AI 能力。验证通过：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=MockAiServicesTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
-
-> T16 更新（2026-03-24）：已完成。已新增 `AiCallFlowService` 与最小编排实现，当前支持 `processText(callId, transcript)` 这条 mock AI 对话链：先校验 Session，再把状态推进到 `thinking`，调用 `LlmService` 做意图判断；若命中人工意图则置为 `transfer_pending`，否则继续调用 `TtsService` 并把 Session 收口到 `completed`。验证通过：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=AiCallFlowServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
-> T17 更新：2026-03-24 已补充最小转人工路由能力，新增 `AgentRoutingService` / `AgentRoutingServiceImpl`，支持按指定坐席或默认可用坐席选择已绑定分机，并在路由成功时把 `CallSession` 状态推进到 `transferred`，无可用坐席时推进到 `transfer_failed`。`AiCallFlowServiceImpl` 的转人工分支已接入该路由能力，形成 “LLM 命中转人工 -> 坐席分机选择 -> Session 更新” 的最小闭环；同步新增 `TransferToAgentRequest`、`AgentRoutingServiceImplTest`，并更新 `AiCallFlowServiceImplTest`。验证通过：`mvn -pl :call-core -am compile`、`mvn -pl :call-core -am "-Dtest=AgentRoutingServiceImplTest,AiCallFlowServiceImplTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`mvn test`。
-> T18 更新：2026-03-30 已补充第二阶段前端控制台，新增“受管通话日志 / 坐席管理 / 人工接管”页面，并把原有外呼页整理为 Phase 2 可复用入口；前端已接入 `/api/call/managed-log`、`/api/call/transfer`、`/api/agent`、`/api/agent/{agentId}`、`/api/agent/bind-extension`、`/api/agent/unbind-extension`。后端同步补充 `TransferToAgentResponse`、`CallController` 的 `managed-log` 与 `transfer` 接口，以及 `CallControllerTest` 覆盖。验证通过：`mvn -pl :call-core -am "-Dtest=CallControllerTest" "-Dsurefire.failIfNoSpecifiedTests=false" test`、`npm.cmd run build`。当前前端生产构建可通过，但 Vite 产物存在大于 500 kB 的 chunk 警告，后续如需优化可再拆包。

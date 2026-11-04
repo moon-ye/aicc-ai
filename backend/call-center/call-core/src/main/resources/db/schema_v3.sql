@@ -49,3 +49,15 @@ CREATE TABLE IF NOT EXISTS `transfer_result` (
   KEY `idx_transfer_result_status` (`transfer_status`),
   KEY `idx_transfer_result_agent` (`target_agent_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='转人工结果表';
+CREATE TABLE IF NOT EXISTS `call_scenario` (
+  `id` BIGINT NOT NULL AUTO_INCREMENT COMMENT 'scenario id',
+  `scenario_code` VARCHAR(64) NOT NULL COMMENT 'scenario code',
+  `scenario_name` VARCHAR(64) NOT NULL COMMENT 'scenario name',
+  `welcome_text` VARCHAR(255) DEFAULT NULL COMMENT 'welcome text',
+  `transfer_enabled` TINYINT NOT NULL DEFAULT 1 COMMENT 'whether transfer is allowed',
+  `enabled` TINYINT NOT NULL DEFAULT 1 COMMENT 'whether scenario is active',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'create time',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'update time',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_call_scenario_code` (`scenario_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='call scenario';

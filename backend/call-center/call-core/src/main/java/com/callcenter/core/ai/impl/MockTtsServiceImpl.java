@@ -1,15 +1,13 @@
 package com.callcenter.core.ai.impl;
 
-import com.callcenter.core.ai.TtsService;
 import com.callcenter.core.ai.model.TtsResult;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import com.callcenter.core.ai.provider.TtsProvider;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 
 @Service
-@ConditionalOnProperty(prefix = "call.core", name = "mock-ai-enabled", havingValue = "true", matchIfMissing = true)
-public class MockTtsServiceImpl implements TtsService {
+public class MockTtsServiceImpl implements TtsProvider {
 
     @Override
     public TtsResult synthesize(String callId, String text) {
@@ -20,5 +18,15 @@ public class MockTtsServiceImpl implements TtsService {
                 "mock/pcm",
                 true
         );
+    }
+
+    @Override
+    public String providerName() {
+        return "mock";
+    }
+
+    @Override
+    public boolean mockProvider() {
+        return true;
     }
 }

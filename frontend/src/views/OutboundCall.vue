@@ -1,36 +1,73 @@
 <template>
   <section class="page">
     <div class="hero">
-      <p class="eyebrow">Outbound</p>
-      <h1>发起测试外呼</h1>
-      <p>调用后端外呼接口，拿到真实 callId，便于后续人工接管和 Phase 2 联调继续使用。</p>
+      <p class="eyebrow">T22</p>
+      <h1>Outbound Console</h1>
+      <p>
+        Trigger regular outbound calls and AI outbound calls from the same page.
+        AI outbound can attach a configured scenario so the downstream flow can
+        use welcome text and transfer policy.
+      </p>
     </div>
 
-    <div class="panel">
-      <div class="panel-inner">
-        <h2 class="panel-title">外呼参数</h2>
-        <p class="panel-subtitle">当前直连后端 <code>/api/call/outbound</code>，成功后会返回真实 callId。</p>
+    <div class="dashboard-grid">
+      <div class="panel">
+        <div class="panel-inner">
+          <h2 class="panel-title">Standard Outbound</h2>
+          <p class="panel-subtitle">POST <code>/api/call/outbound</code></p>
 
-        <el-form label-position="top" :model="form" @submit.prevent>
-          <el-row :gutter="16">
-            <el-col :xs="24" :md="12">
-              <el-form-item label="主叫号码">
-                <el-input v-model="form.caller" placeholder="例如 1002" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :md="12">
-              <el-form-item label="被叫号码">
-                <el-input v-model="form.callee" placeholder="例如 1003" />
-              </el-form-item>
-            </el-col>
-          </el-row>
+          <el-form label-position="top" :model="outboundForm" @submit.prevent>
+            <el-form-item label="Caller">
+              <el-input v-model="outboundForm.caller" placeholder="1002" />
+            </el-form-item>
+            <el-form-item label="Callee">
+              <el-input v-model="outboundForm.callee" placeholder="13800000000" />
+            </el-form-item>
+            <el-button type="primary" :loading="outboundSubmitting" @click="submitOutbound">
+              Start Outbound
+            </el-button>
+          </el-form>
 
-          <el-button type="primary" :loading="submitting" @click="submitCall">发起外呼</el-button>
-        </el-form>
+          <div v-if="outboundResult" class="result-box" style="margin-top: 20px">
+            <p class="result-label">Created Call</p>
+            <p class="result-value">{{ outboundResult.callId }}</p>
+          </div>
+        </div>
+      </div>
 
-        <div v-if="callId" class="result-box" style="margin-top: 20px">
-          <p class="result-label">最近一次成功返回的 callId</p>
-          <p class="result-value">{{ callId }}</p>
+      <div class="panel">
+        <div class="panel-inner">
+          <h2 class="panel-title">AI Outbound</h2>
+          <p class="panel-subtitle">POST <code>/api/call/ai/outbound</code></p>
+
+          <el-form label-position="top" :model="aiForm" @submit.prevent>
+            <el-form-item label="Caller">
+              <el-input v-model="aiForm.caller" placeholder="1002" />
+            </el-form-item>
+            <el-form-item label="Callee">
+              <el-input v-model="aiForm.callee" placeholder="13800000000" />
+            </el-form-item>
+            <el-form-item label="Scenario">
+              <el-select v-model="aiForm.scenarioId" clearable placeholder="Select scenario">
+                <el-option
+                  v-for="scenario in scenarios"
+                  :key="scenario.scenarioId"
+                  :label="`${scenario.scenarioName} (${scenario.scenarioCode})`"
+                  :value="scenario.scenarioId"
+                />
+              </el-select>
+            </el-form-item>
+            <el-button type="primary" :loading="aiSubmitting" @click="submitAiOutbound">
+              Start AI Outbound
+            </el-button>
+          </el-form>
+
+          <div v-if="aiResult" class="result-box" style="margin-top: 20px">
+            <p class="result-label">AI Outbound Result</p>
+            <p class="result-value">{{ aiResult.callId }}</p>
+            <p class="result-meta">Scenario: {{ aiResult.scenarioName || "-" }}</p>
+            <p class="result-meta">Welcome: {{ aiResult.welcomeText || "-" }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -38,37 +75,90 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
-import { createOutboundCall } from "../api/call.js";
+import {
+  createAiOutboundCall,
+  createOutboundCall,
+  queryScenarios
+} from "../api/call.js";
 
-const form = reactive({
+const outboundForm = reactive({
   caller: "",
   callee: ""
 });
 
-const callId = ref("");
-const submitting = ref(false);
+const aiForm = reactive({
+  caller: "",
+  callee: "",
+  scenarioId: null
+});
 
-async function submitCall() {
-  if (!form.caller || !form.callee) {
-    ElMessage.warning("请输入主叫和被叫号码");
+const outboundSubmitting = ref(false);
+const aiSubmitting = ref(false);
+const outboundResult = ref(null);
+const aiResult = ref(null);
+const scenarios = ref([]);
+
+onMounted(loadScenarios);
+
+async function loadScenarios() {
+  try {
+    const result = await queryScenarios();
+    if (result.code === 200) {
+      scenarios.value = result.data ?? [];
+    }
+  } catch {
+    scenarios.value = [];
+  }
+}
+
+async function submitOutbound() {
+  if (!outboundForm.caller || !outboundForm.callee) {
+    ElMessage.warning("Caller and callee are required");
     return;
   }
 
-  submitting.value = true;
+  outboundSubmitting.value = true;
   try {
-    const result = await createOutboundCall(form);
+    const result = await createOutboundCall(outboundForm);
     if (result.code === 200) {
-      callId.value = result.data.callId;
-      ElMessage.success(`外呼已提交，callId=${result.data.callId}`);
+      outboundResult.value = result.data;
+      ElMessage.success("Outbound call created");
       return;
     }
-    ElMessage.error(result.msg || "外呼失败");
+    ElMessage.error(result.msg || "Failed to create outbound call");
   } catch (error) {
-    ElMessage.error(error.response?.data?.msg || error.message || "外呼失败");
+    ElMessage.error(error.response?.data?.msg || error.message || "Failed to create outbound call");
   } finally {
-    submitting.value = false;
+    outboundSubmitting.value = false;
+  }
+}
+
+async function submitAiOutbound() {
+  if (!aiForm.caller || !aiForm.callee) {
+    ElMessage.warning("Caller and callee are required");
+    return;
+  }
+
+  aiSubmitting.value = true;
+  try {
+    const payload = {
+      caller: aiForm.caller,
+      callee: aiForm.callee,
+      scenarioId: aiForm.scenarioId
+    };
+    const result = await createAiOutboundCall(payload);
+    if (result.code === 200) {
+      aiResult.value = result.data;
+      ElMessage.success("AI outbound call created");
+      return;
+    }
+    ElMessage.error(result.msg || "Failed to create AI outbound call");
+  } catch (error) {
+    ElMessage.error(error.response?.data?.msg || error.message || "Failed to create AI outbound call");
+  } finally {
+    aiSubmitting.value = false;
   }
 }
 </script>

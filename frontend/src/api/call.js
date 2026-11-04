@@ -10,6 +10,11 @@ export async function createOutboundCall(payload) {
   return response.data;
 }
 
+export async function createAiOutboundCall(payload) {
+  const response = await client.post("/call/ai/outbound", payload);
+  return response.data;
+}
+
 export async function queryCallLogs(params) {
   const response = await client.get("/call/log", { params });
   return response.data;
@@ -22,6 +27,47 @@ export async function queryManagedLogs(params) {
 
 export async function transferCall(payload) {
   const response = await client.post("/call/transfer", payload);
+  return response.data;
+}
+
+export async function queryTransferResults(callId) {
+  const response = await client.get("/call/transfer-result", {
+    params: { callId }
+  });
+  return response.data;
+}
+
+export async function queryRecording(callId) {
+  const response = await client.get("/call/recording", {
+    params: { callId }
+  });
+  return response.data;
+}
+
+export async function querySummary(callId) {
+  const response = await client.get("/call/summary", {
+    params: { callId }
+  });
+  return response.data;
+}
+
+export async function generateSummary(payload) {
+  const response = await client.post("/call/summary/generate", payload);
+  return response.data;
+}
+
+export async function queryScenarios() {
+  const response = await client.get("/call/scenario");
+  return response.data;
+}
+
+export async function createScenario(payload) {
+  const response = await client.post("/call/scenario", payload);
+  return response.data;
+}
+
+export async function queryAiProviderStatus() {
+  const response = await client.get("/call/ai/provider-status");
   return response.data;
 }
 

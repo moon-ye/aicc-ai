@@ -94,3 +94,16 @@ CREATE TABLE IF NOT EXISTS transfer_result (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uk_transfer_result_call_attempt ON transfer_result(call_id, attempt_no);
 CREATE INDEX IF NOT EXISTS idx_transfer_result_status ON transfer_result(transfer_status);
+
+CREATE TABLE IF NOT EXISTS call_scenario (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  scenario_code VARCHAR(64) NOT NULL,
+  scenario_name VARCHAR(64) NOT NULL,
+  welcome_text VARCHAR(255) DEFAULT NULL,
+  transfer_enabled TINYINT NOT NULL DEFAULT 1,
+  enabled TINYINT NOT NULL DEFAULT 1,
+  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uk_call_scenario_code ON call_scenario(scenario_code);

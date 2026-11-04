@@ -7,6 +7,7 @@ import com.callcenter.core.config.CoreProperties;
 import com.callcenter.core.config.FreeSwitchConfig;
 import com.callcenter.core.event.CallCreatedEvent;
 import com.callcenter.core.event.CallEndedEvent;
+import com.callcenter.core.service.FreeSwitchCallbackService;
 import com.callcenter.core.service.FreeSwitchConnectionStatus;
 import com.callcenter.core.service.FreeSwitchService;
 import com.callcenter.core.service.ManagedCallFilterService;
@@ -64,11 +65,20 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
     private static final String HEADER_HANGUP_TIME = "Caller-Channel-Hangup-Time";
     private static final String HEADER_VARIABLE_DURATION = "variable_duration";
     private static final String HEADER_DURATION_FALLBACK = "variable_billsec";
+    private static final String HEADER_RECORDING_PATH = "variable_recording_path";
+    private static final String HEADER_RECORDING_PATH_FALLBACK = "Record-File-Path";
+    private static final String HEADER_RECORDING_PATH_STEREO = "variable_record_stereo_file";
+    private static final String HEADER_RECORDING_RESOURCE_ID = "variable_recording_resource_id";
+    private static final String HEADER_RECORDING_FORMAT = "variable_recording_format";
+    private static final String HEADER_RECORDING_STATUS = "variable_recording_status";
+    private static final String HEADER_RECORDING_DURATION = "variable_record_seconds";
+    private static final String HEADER_RECORDING_DURATION_FALLBACK = "variable_record_ms";
 
     private final CoreProperties coreProperties;
     private final FreeSwitchConfig freeSwitchConfig;
     private final EventPublisher eventPublisher;
     private final ManagedCallFilterService managedCallFilterService;
+    private final FreeSwitchCallbackService freeSwitchCallbackService;
     private final InboundClientFactory inboundClientFactory;
     private final Sleeper sleeper;
     private final Set<String> subscribedEvents = new CopyOnWriteArraySet<>();
@@ -91,13 +101,15 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
             CoreProperties coreProperties,
             FreeSwitchConfig freeSwitchConfig,
             EventPublisher eventPublisher,
-            ManagedCallFilterService managedCallFilterService
+            ManagedCallFilterService managedCallFilterService,
+            FreeSwitchCallbackService freeSwitchCallbackService
     ) {
         this(
                 coreProperties,
                 freeSwitchConfig,
                 eventPublisher,
                 managedCallFilterService,
+                freeSwitchCallbackService,
                 InboundClient::newInstance,
                 Thread::sleep
         );
@@ -108,6 +120,7 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
             FreeSwitchConfig freeSwitchConfig,
             EventPublisher eventPublisher,
             ManagedCallFilterService managedCallFilterService,
+            FreeSwitchCallbackService freeSwitchCallbackService,
             InboundClientFactory inboundClientFactory,
             Sleeper sleeper
     ) {
@@ -115,6 +128,7 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
         this.freeSwitchConfig = freeSwitchConfig;
         this.eventPublisher = eventPublisher;
         this.managedCallFilterService = managedCallFilterService;
+        this.freeSwitchCallbackService = freeSwitchCallbackService;
         this.inboundClientFactory = inboundClientFactory;
         this.sleeper = sleeper;
     }
@@ -293,6 +307,7 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
                 )) {
                     return;
                 }
+                persistRecordingIfPresent(headers, callId);
                 publishCallEnded(headers, callId, caller, callee);
                 if (callId != null) {
                     acceptedManagedCallIds.remove(callId);
@@ -509,6 +524,58 @@ public class FreeSwitchServiceImpl implements FreeSwitchService {
             return null;
         }
         return Integer.parseInt(rawDuration);
+    }
+
+    private void persistRecordingIfPresent(Map<String, String> headers, String callId) {
+        if (callId == null || freeSwitchCallbackService == null) {
+            return;
+        }
+        String recordingPath = firstNonBlank(
+                valueOf(headers, HEADER_RECORDING_PATH),
+                firstNonBlank(valueOf(headers, HEADER_RECORDING_PATH_FALLBACK), valueOf(headers, HEADER_RECORDING_PATH_STEREO))
+        );
+        String resourceId = valueOf(headers, HEADER_RECORDING_RESOURCE_ID);
+        Integer durationSec = recordingDurationOf(headers);
+        String status = valueOf(headers, HEADER_RECORDING_STATUS);
+        if (recordingPath == null && resourceId == null && durationSec == null && status == null) {
+            return;
+        }
+        freeSwitchCallbackService.saveRecording(
+                callId,
+                recordingPath,
+                resourceId,
+                recordingFormatOf(headers, recordingPath),
+                durationSec,
+                firstNonBlank(status, "success")
+        );
+    }
+
+    private Integer recordingDurationOf(Map<String, String> headers) {
+        String rawSeconds = valueOf(headers, HEADER_RECORDING_DURATION);
+        if (rawSeconds != null) {
+            return Integer.parseInt(rawSeconds);
+        }
+        String rawMillis = valueOf(headers, HEADER_RECORDING_DURATION_FALLBACK);
+        if (rawMillis == null) {
+            return null;
+        }
+        int parsedDuration = Integer.parseInt(rawMillis);
+        return parsedDuration > 0 ? (int) Math.ceil(parsedDuration / 1000.0d) : 0;
+    }
+
+    private String recordingFormatOf(Map<String, String> headers, String recordingPath) {
+        String format = valueOf(headers, HEADER_RECORDING_FORMAT);
+        if (format != null) {
+            return format;
+        }
+        if (recordingPath == null) {
+            return null;
+        }
+        int index = recordingPath.lastIndexOf('.');
+        if (index < 0 || index == recordingPath.length() - 1) {
+            return null;
+        }
+        return recordingPath.substring(index + 1);
     }
 
     private Integer callTypeOf(Map<String, String> headers) {

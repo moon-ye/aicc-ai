@@ -2,6 +2,9 @@ call:
   core:
     mock-fs-enabled: true
     mock-ai-enabled: true
+    asr-provider: mock
+    tts-provider: mock
+    llm-provider: mock
 
 spring:
   config:
